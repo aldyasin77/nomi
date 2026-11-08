@@ -251,7 +251,7 @@ export function useTransactions(filters = {}) {
             to_wallet_id: newType === 'transfer' ? newToWalletId : null,
             wallet: updatedWallets.find(w => w.id === newWalletId) || null,
             to_wallet: newType === 'transfer' ? (updatedWallets.find(w => w.id === newToWalletId) || null) : null,
-            category: newType === 'transfer' ? null : nextCategory,
+            category: nextCategory,
           }
         }
         return t

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { X, Receipt, Wallet, ArrowDownLeft } from 'lucide-react'
+import { X, Receipt, Wallet, ArrowDownLeft, ArrowRightLeft } from 'lucide-react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import {
   Dialog,
@@ -215,8 +215,11 @@ export default function CategoryDetailModal({
                 {items.map((tx) => {
                   const amt = parseFloat(tx.amount) || 0
                   const isIncome = tx.type === 'income'
-                  const title = tx.note || cleanCategoryName || 'Pengeluaran'
-                  const walletName = tx.wallet?.name || 'Dompet'
+                  const isTransfer = tx.type === 'transfer'
+                  const title = tx.note || (isTransfer ? (tx.to_wallet ? `Transfer ke ${tx.to_wallet.name}` : 'Transfer') : (cleanCategoryName || 'Pengeluaran'))
+                  const walletName = isTransfer
+                    ? `${tx.wallet?.name || 'Dompet'} → ${tx.to_wallet?.name || 'Tujuan'}`
+                    : (tx.wallet?.name || 'Dompet')
 
                   return (
                     <div
@@ -224,8 +227,22 @@ export default function CategoryDetailModal({
                       className="flex items-center justify-between py-2.5 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 rounded-xl px-2 -mx-2 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0 pr-2">
-                        <div className="w-9 h-9 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900/40 flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400 text-xs">
-                          <ArrowDownLeft size={16} />
+                        <div
+                          className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 text-xs ${
+                            isTransfer
+                              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-900/40 text-blue-600 dark:text-blue-400'
+                              : isIncome
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-100 dark:border-rose-900/40 text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {isTransfer ? (
+                            <ArrowRightLeft size={16} />
+                          ) : isIncome ? (
+                            <ArrowDownLeft size={16} className="rotate-180" />
+                          ) : (
+                            <ArrowDownLeft size={16} />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
@@ -241,8 +258,10 @@ export default function CategoryDetailModal({
                       <div className="text-right shrink-0">
                         <p
                           className={`text-sm font-bold tracking-tight ${
-                            isIncome
+                            isTransfer
                               ? 'text-blue-600 dark:text-blue-400'
+                              : isIncome
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >

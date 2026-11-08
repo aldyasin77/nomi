@@ -8,6 +8,7 @@ import {
   ArrowUpDown,
   X,
   Search,
+  Tag,
 } from 'lucide-react'
 import { NumericFormat } from 'react-number-format'
 import { Button } from '@/components/ui/Button'

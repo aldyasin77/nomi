@@ -12,7 +12,7 @@ export function useBudgets(categories, transactions) {
 
     return withLimits.map(category => {
       const spent = transactions
-        .filter(t => t.type === 'expense' && t.category_id === category.id)
+        .filter(t => t.category_id === category.id && (t.type === 'expense' || t.type === 'transfer'))
         .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0)
 
       const limit = parseFloat(category.monthly_limit)

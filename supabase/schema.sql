@@ -488,7 +488,7 @@ BEGIN
             current_user_id,
             v_item.wallet_id,
             CASE WHEN v_clean_type = 'transfer' THEN v_item.to_wallet_id ELSE NULL END,
-            CASE WHEN v_clean_type = 'transfer' THEN NULL ELSE v_item.category_id END,
+            v_item.category_id,
             v_clean_type,
             v_item.amount,
             COALESCE(v_item.note, 'Transaksi Rutin'),
