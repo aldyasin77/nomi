@@ -10,14 +10,16 @@ import {
   EyeOff,
   TrendingUp,
   TrendingDown,
+  ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
 import { calculateBalanceGrowth } from '@/lib/analyticsUtils'
 import { useAuth } from '@/context/AuthContext'
 import { useWallets } from '@/hooks/useWallets'
 import { useCategories } from '@/hooks/useCategories'
-import { useTransactions, getMonthRange } from '@/hooks/useTransactions'
+import { useTransactions, getMonthRange, getMonthDateRange } from '@/hooks/useTransactions'
 import { useBudgets } from '@/hooks/useBudgets'
+import { INDONESIAN_MONTHS, INDONESIAN_SHORT_MONTHS, getJakartaDate } from '@/lib/dateUtils'
 import { WALLET_THEMES, detectTheme } from '@/data/walletThemes'
 import KPICards from '@/components/dashboard/KPICards'
 import ExpensePieChart from '@/components/dashboard/ExpensePieChart'
@@ -89,6 +91,11 @@ export default function DashboardPage() {
   const [modalInitialType, setModalInitialType] = useState('expense')
   const [showBalance, setShowBalance] = useState(true)
   const [activeWalletIndex, setActiveWalletIndex] = useState(0)
+  const [budgetMonthOffset, setBudgetMonthOffset] = useState(0)
+  const [{ month: currentMonthIdx, year: currentYear }] = useState(() => {
+    const now = getJakartaDate(new Date())
+    return { month: now.getMonth(), year: now.getFullYear() }
+  })
 
   const { wallets, totalBalance, refetch: refetchWallets } = useWallets()
   const { categories } = useCategories()
@@ -116,12 +123,12 @@ export default function DashboardPage() {
     endDate: currentMonth.endDate,
   })
 
-  // Last 6 months transactions (for trend chart)
+  // Last 6 months transactions (for trend chart & desktop budget quick switcher)
   const sixMonthsAgo = useMemo(() => {
     const range = getMonthRange(-5)
     return { startDate: range.startDate, endDate: getMonthRange(0).endDate }
   }, [])
-  const { transactions: trendTransactions } = useTransactions({
+  const { transactions: trendTransactions, refetch: refetchTrend } = useTransactions({
     startDate: sixMonthsAgo.startDate,
     endDate: sixMonthsAgo.endDate,
   })
@@ -129,8 +136,34 @@ export default function DashboardPage() {
   // Recent 10 transactions
   const { transactions: recentTransactions, refetch: refetchRecent, addTransaction } = useTransactions({ limit: 10 })
 
-  // Budget computation
-  const { budgets, totalRemaining } = useBudgets(categories, monthTransactions)
+  // KPI Budget computation (always current month)
+  const { totalRemaining } = useBudgets(categories, monthTransactions)
+
+  // Desktop Budget card period (supports instant switching across last 6 months without extra fetch)
+  const budgetPeriod = useMemo(() => {
+    const target = new Date(currentYear, currentMonthIdx + budgetMonthOffset, 1)
+    const yr = target.getFullYear()
+    const mIdx = target.getMonth()
+    const range = getMonthDateRange(yr, mIdx)
+    const monthParam = `${yr}-${String(mIdx + 1).padStart(2, '0')}`
+    return {
+      ...range,
+      shortLabel: `${INDONESIAN_SHORT_MONTHS[mIdx]} ${yr}`,
+      fullLabel: `${INDONESIAN_MONTHS[mIdx]} ${yr}`,
+      queryParam: monthParam,
+      isCurrent: budgetMonthOffset === 0,
+    }
+  }, [currentYear, currentMonthIdx, budgetMonthOffset])
+
+  const budgetPeriodTransactions = useMemo(() => {
+    if (budgetMonthOffset === 0) return monthTransactions
+    return trendTransactions.filter((t) => {
+      const txDate = t.transaction_date
+      return txDate && txDate >= budgetPeriod.startDate && txDate <= budgetPeriod.endDate
+    })
+  }, [budgetMonthOffset, monthTransactions, trendTransactions, budgetPeriod.startDate, budgetPeriod.endDate])
+
+  const { budgets: dashboardBudgets } = useBudgets(categories, budgetPeriodTransactions)
 
   // Totals
   const totalExpenses = monthTransactions
@@ -151,6 +184,7 @@ export default function DashboardPage() {
       await addTransaction(payload)
       toast.success('Transaction added!')
       refetchMonth()
+      refetchTrend()
       refetchRecent()
       refetchWallets()
     } catch (err) {
@@ -424,11 +458,48 @@ export default function DashboardPage() {
         </div>
 
         {/* Budget + Recent Transactions Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <BudgetSection
-            budgets={budgets}
-            startDate={currentMonth.startDate}
-            endDate={currentMonth.endDate}
+            budgets={dashboardBudgets}
+            startDate={budgetPeriod.startDate}
+            endDate={budgetPeriod.endDate}
+            periodLabel={budgetPeriod.isCurrent ? 'bulan ini' : budgetPeriod.fullLabel}
+            viewAllTo={budgetPeriod.isCurrent ? '/budget' : `/budget?month=${budgetPeriod.queryParam}`}
+            headerRight={
+              <div className="inline-flex items-center gap-0.5 bg-slate-100/90 dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200/60 dark:border-slate-700/80">
+                <button
+                  type="button"
+                  onClick={() => setBudgetMonthOffset((prev) => Math.max(prev - 1, -5))}
+                  disabled={budgetMonthOffset <= -5}
+                  className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                    budgetMonthOffset <= -5
+                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 cursor-pointer'
+                  }`}
+                  title="Bulan sebelumnya"
+                  aria-label="Bulan sebelumnya"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="px-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums select-none">
+                  {budgetPeriod.shortLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBudgetMonthOffset((prev) => Math.min(prev + 1, 0))}
+                  disabled={budgetMonthOffset >= 0}
+                  className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                    budgetMonthOffset >= 0
+                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 cursor-pointer'
+                  }`}
+                  title="Bulan berikutnya"
+                  aria-label="Bulan berikutnya"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            }
           />
           <RecentTransactions transactions={recentTransactions} showViewAll={true} />
         </div>

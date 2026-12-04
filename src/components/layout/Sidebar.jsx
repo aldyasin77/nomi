@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Wallet,
   ArrowLeftRight,
+  Target,
   CalendarClock,
   Settings,
   LogOut,
@@ -16,6 +17,7 @@ const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/wallets', icon: Wallet, label: 'Wallets' },
   { to: '/transactions', icon: ArrowLeftRight, label: 'Transactions' },
+  { to: '/budget', icon: Target, label: 'Budget' },
   { to: '/recurring', icon: CalendarClock, label: 'Langganan / Rutin' },
   { to: '/settings', icon: Settings, label: 'Settings' },
 ]

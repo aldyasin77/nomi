@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { INITIAL_TRANSACTIONS, INITIAL_WALLETS, INITIAL_CATEGORIES } from '../lib/mockData'
+import { getJakartaDate } from '../lib/dateUtils'
 
 const STORAGE_KEY = 'nomi_demo_transactions'
 const WALLETS_KEY = 'nomi_demo_wallets'
@@ -312,17 +313,31 @@ export function useTransactions(filters = {}) {
   }
 }
 
+function formatDateYMD(year, monthIndex, day) {
+  const y = String(year)
+  const m = String(monthIndex + 1).padStart(2, '0')
+  const d = String(day).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 /**
- * Get the start and end dates for a given month offset.
+ * Get the start and end dates (YYYY-MM-DD) for a specific year & 0-indexed month.
+ * Timezone-safe: formats calendar components directly without UTC ISO shift.
+ */
+export function getMonthDateRange(year, monthIndex) {
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate()
+  return {
+    startDate: formatDateYMD(year, monthIndex, 1),
+    endDate: formatDateYMD(year, monthIndex, lastDay),
+  }
+}
+
+/**
+ * Get the start and end dates for a given month offset (Asia/Jakarta calendar).
  * offset = 0 → current month, offset = -1 → last month, etc.
  */
 export function getMonthRange(offset = 0) {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth() + offset, 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)
-  
-  return {
-    startDate: start.toISOString().split('T')[0],
-    endDate: end.toISOString().split('T')[0],
-  }
+  const now = getJakartaDate(new Date())
+  const target = new Date(now.getFullYear(), now.getMonth() + offset, 1)
+  return getMonthDateRange(target.getFullYear(), target.getMonth())
 }

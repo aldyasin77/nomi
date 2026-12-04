@@ -37,6 +37,7 @@ export default function CategoryDetailModal({
   category,
   startDate: propStartDate,
   endDate: propEndDate,
+  periodLabel = 'bulan ini',
 }) {
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const { user } = useAuth()
@@ -159,7 +160,7 @@ export default function CategoryDetailModal({
             {cleanCategoryName || 'Kategori'}
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Riwayat transaksi bulan ini
+            Riwayat transaksi {periodLabel}
           </p>
         </div>
       </div>
@@ -192,7 +193,7 @@ export default function CategoryDetailModal({
             Belum ada transaksi di kategori ini
           </p>
           <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-            Belum ada catatan pengeluaran untuk {cleanCategoryName} pada bulan berjalan.
+            Belum ada catatan pengeluaran untuk {cleanCategoryName} pada {periodLabel}.
           </p>
         </div>
       ) : (
